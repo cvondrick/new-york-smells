@@ -1,0 +1,33 @@
+# MLP over the hand-crafted 32-d smellprint rather than the raw signal.
+# The comparison against the raw-signal encoders measures how much of the
+# sensor response the hand-crafted summary carries.
+data:
+  root: data/new-york-smells
+  split: objectlevel
+  raw_length: 14
+  num_workers: 8
+
+model:
+  smell_encoder: smellprint
+  image_backbone: resnet50
+  embed_dim: 128
+  pretrained: true
+  vision_frozen: false
+
+train:
+  loss: infonce
+  temperature: 0.07
+  batch_size: 128
+  epochs: 240
+  lr: 1.0e-4
+  lr_decay_epochs: [120, 160]
+  lr_decay_rate: 0.1
+  optimizer: adam
+  seed: 0
+
+eval:
+  val_fraction: 0.1
+  split_seed: 42
+  recall_at: [5, 10, 20]
+
+output_dir: runs/coip_smellprint

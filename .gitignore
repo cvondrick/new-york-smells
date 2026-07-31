@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# Root-anchored: gitignore patterns match at any depth without the leading
+# slash, and a bare `data/` would also match the `nys/data/` package.
+/build/
+/dist/
+/data/
+/runs/
+/results/
+/repro/
+*.pth
+.nys_cache/
+
+.claude/

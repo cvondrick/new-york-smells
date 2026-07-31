@@ -1,0 +1,32 @@
+# CNN over the raw sensor matrix treated as a single-channel image.
+# Trained at batch size 256; the other three encoders use 128.
+data:
+  root: data/new-york-smells
+  split: objectlevel
+  raw_length: 14
+  num_workers: 8
+
+model:
+  smell_encoder: cnn
+  image_backbone: resnet50
+  embed_dim: 128
+  pretrained: true
+  vision_frozen: false
+
+train:
+  loss: infonce
+  temperature: 0.07
+  batch_size: 256
+  epochs: 240
+  lr: 1.0e-4
+  lr_decay_epochs: [120, 160]
+  lr_decay_rate: 0.1
+  optimizer: adam
+  seed: 0
+
+eval:
+  val_fraction: 0.1
+  split_seed: 42
+  recall_at: [5, 10, 20]
+
+output_dir: runs/coip_cnn

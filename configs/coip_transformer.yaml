@@ -1,0 +1,32 @@
+# Transformer over raw sensor timesteps. This is the configuration behind the
+# paper's headline retrieval row (Table 1: mean rank 104.0, R@10 29.6).
+data:
+  root: data/new-york-smells
+  split: objectlevel
+  raw_length: 14
+  num_workers: 8
+
+model:
+  smell_encoder: transformer
+  image_backbone: resnet50
+  embed_dim: 128
+  pretrained: true
+  vision_frozen: false
+
+train:
+  loss: infonce
+  temperature: 0.07
+  batch_size: 128
+  epochs: 240
+  lr: 1.0e-4
+  lr_decay_epochs: [120, 160]
+  lr_decay_rate: 0.1
+  optimizer: adam
+  seed: 0
+
+eval:
+  val_fraction: 0.1
+  split_seed: 42
+  recall_at: [5, 10, 20]
+
+output_dir: runs/coip_transformer
