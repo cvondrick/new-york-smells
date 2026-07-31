@@ -18,6 +18,8 @@ from typing import Any
 from . import published as pub
 
 RETRIEVAL_COLUMNS = ("mean_rank", "median_rank", "recall@5", "recall@10", "recall@20")
+#: The k in the recall columns above, for computing the chance row.
+RECALL_AT = (5, 10, 20)
 COLUMN_LABEL = {
     "mean_rank": "Mean Rank",
     "median_rank": "Med. Rank",
@@ -95,10 +97,29 @@ def _markdown_table(header: list[str], rows: list[list[str]]) -> str:
     return "\n".join(out)
 
 
+def _chance_row(gallery_sizes: set[int]) -> dict[str, float]:
+    """Chance metrics for the gallery these runs actually used.
+
+    `published.RETRIEVAL_CHANCE` is the N=933 object-level gallery. A different
+    split carves a different gallery -- the session split's test set yields
+    N=693 -- and chance scales with it, so derive the row from the observed N
+    rather than printing 467 next to a 693-item gallery. Mixed Ns have no single
+    chance row; fall back to the published one, which the footnote's `Gallery N`
+    list then makes visibly approximate.
+    """
+    if len(gallery_sizes) != 1:
+        return pub.RETRIEVAL_CHANCE
+    from .retrieval import chance_metrics  # local: keeps torch off the import path
+
+    return chance_metrics(next(iter(gallery_sizes)), RECALL_AT).as_row()
+
+
 def format_table1(retrieval: dict[str, dict]) -> str:
     header = ["Smell Encoder"] + [COLUMN_LABEL[col] for col in RETRIEVAL_COLUMNS]
 
-    rows = [["Chance"] + [f"{pub.RETRIEVAL_CHANCE[col]:.2f}" for col in RETRIEVAL_COLUMNS]]
+    ns = {r["n_queries"] for r in retrieval.values() if r.get("n_queries")}
+    chance = _chance_row(ns)
+    rows = [["Chance"] + [f"{chance[col]:.2f}" for col in RETRIEVAL_COLUMNS]]
 
     order = ["smellprint", "cnn", "mlp", "transformer"]
     for encoder in order + [e for e in retrieval if e not in order]:
@@ -113,7 +134,6 @@ def format_table1(retrieval: dict[str, dict]) -> str:
 
     if len(rows) == 1:
         return "_No retrieval results found._"
-    ns = {r["n_queries"] for r in retrieval.values() if r.get("n_queries")}
     note = f"\n\nGallery N = {', '.join(str(n) for n in sorted(ns))}." if ns else ""
     return _markdown_table(header, rows) + note
 
